@@ -1,0 +1,241 @@
+    
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Coffee POS</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;font-family:Arial,sans-serif;
+ background:#f5f2ed;color:#33251c
+}
+header{
+ background:#4b3025;color:white;padding:18px 25px;
+ display:flex;justify-content:space-between;
+ align-items:center
+}
+header h2{margin:0}
+.container{
+ display:grid;grid-template-columns:1fr 350px;
+ gap:20px;padding:20px
+}
+.menu{
+ display:grid;grid-template-columns:repeat(3,1fr);
+ gap:15px
+}
+.product{
+ background:white;padding:18px;border-radius:14px;
+ text-align:center;box-shadow:0 2px 8px #0001
+}
+.product .emoji{font-size:45px}
+.product h3{margin:10px 0 5px}
+.price{color:#a66a3f;font-weight:bold}
+button{
+ border:0;padding:11px 15px;border-radius:8px;
+ cursor:pointer;font-weight:bold
+}
+.add{background:#795239;color:white;margin-top:10px}
+.cart{
+ background:white;border-radius:14px;padding:20px;
+ box-shadow:0 2px 8px #0001;height:fit-content
+}
+.cart h2{margin-top:0}
+.item{
+ display:flex;justify-content:space-between;
+ border-bottom:1px solid #eee;padding:12px 0
+}
+.qty button{padding:4px 9px;background:#eee}
+.total{
+ border-top:2px solid #ddd;margin-top:15px;
+ padding-top:15px;font-size:21px;font-weight:bold
+}
+input,select{
+ width:100%;padding:11px;margin:8px 0;
+ border:1px solid #ddd;border-radius:8px
+}
+.pay{
+ background:#4b3025;color:white;width:100%;
+ margin-top:12px;font-size:16px
+}
+.clear{background:#eee;width:100%;margin-top:8px}
+@media(max-width:800px){
+ .container{grid-template-columns:1fr}
+ .menu{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:450px){
+ .menu{grid-template-columns:1fr}
+}
+@media print{
+ header,.menu,.cart button{display:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <h2>☕ MY COFFEE POS</h2>
+ <span id="clock"></span>
+</header>
+
+<div class="container">
+ <section>
+  <h2>เมนูเครื่องดื่ม</h2>
+  <div class="menu" id="menu"></div>
+ </section>
+
+ <aside class="cart">
+  <h2>🛒 รายการสั่งซื้อ</h2>
+  <div id="cart">ยังไม่มีสินค้า</div>
+
+  <label>ประเภทเครื่องดื่ม</label>
+  <select id="type">
+   <option>เย็น</option>
+   <option>ร้อน</option>
+   <option>ปั่น</option>
+  </select>
+
+  <label>ขนาดแก้ว</label>
+  <select id="size">
+   <option value="0">S</option>
+   <option value="10" selected>M (+10 บาท)</option>
+   <option value="20">L (+20 บาท)</option>
+  </select>
+
+  <div class="total">
+   รวมทั้งหมด: <span id="total">0</span> บาท
+  </div>
+
+  <label>รับเงินจากลูกค้า</label>
+  <input type="number" id="cash" placeholder="จำนวนเงิน" min="0">
+
+  <div>เงินทอน: <b id="change">0</b> บาท</div>
+
+  <button class="pay" onclick="checkout()">ชำระเงิน / พิมพ์ใบเสร็จ</button>
+  <button class="clear" onclick="clearCart()">ล้างรายการ</button>
+ </aside>
+</div>
+
+<script>
+const products=[
+ {name:"Espresso",price:40,icon:"☕"},
+ {name:"Americano",price:45,icon:"🧊"},
+ {name:"Latte",price:50,icon:"🥛"},
+ {name:"Cappuccino",price:50,icon:"☕"},
+ {name:"Mocha",price:55,icon:"🍫"},
+ {name:"Caramel Macchiato",price:60,icon:"🍮"},
+ {name:"ชาไทย",price:45,icon:"🧋"},
+ {name:"ชาเขียว",price:45,icon:"🍵"},
+ {name:"โกโก้",price:50,icon:"🥤"}
+];
+
+let cart=[];
+
+function renderMenu(){
+ document.getElementById("menu").innerHTML=
+ products.map((p,i)=>`
+ <div class="product">
+  <div class="emoji">${p.icon}</div>
+  <h3>${p.name}</h3>
+  <div class="price">${p.price} บาท</div>
+  <button class="add" onclick="addProduct(${i})">+ เพิ่มสินค้า</button>
+ </div>`).join("");
+}
+
+function addProduct(i){
+ let p=products[i];
+ let type=document.getElementById("type").value;
+ let size=Number(document.getElementById("size").value);
+ let found=cart.find(x=>x.name===p.name&&x.type===type&&x.size===size);
+
+ if(found) found.qty++;
+ else cart.push({...p,type,size,qty:1});
+
+ renderCart();
+}
+
+function renderCart(){
+ let box=document.getElementById("cart");
+
+ if(!cart.length){
+  box.innerHTML="ยังไม่มีสินค้า";
+ }else{
+  box.innerHTML=cart.map((p,i)=>`
+   <div class="item">
+    <div>
+     <b>${p.name}</b><br>
+     <small>${p.type} / ${p.size===0?"S":p.size===10?"M":"L"}</small><br>
+     ${p.price+p.size} บาท
+    </div>
+    <div class="qty">
+     <button onclick="changeQty(${i},-1)">-</button>
+     ${p.qty}
+     <button onclick="changeQty(${i},1)">+</button>
+    </div>
+   </div>`).join("");
+ }
+
+ document.getElementById("total").innerText=getTotal();
+ updateChange();
+}
+
+function getTotal(){
+ return cart.reduce((sum,p)=>sum+(p.price+p.size)*p.qty,0);
+}
+
+function changeQty(i,n){
+ cart[i].qty+=n;
+ if(cart[i].qty<=0)cart.splice(i,1);
+ renderCart();
+}
+
+function updateChange(){
+ let cash=Number(document.getElementById("cash").value)||0;
+ document.getElementById("change").innerText=
+ Math.max(0,cash-getTotal());
+}
+
+document.getElementById("cash").addEventListener("input",updateChange);
+
+function clearCart(){
+ cart=[];
+ document.getElementById("cash").value="";
+ renderCart();
+}
+
+function checkout(){
+ let total=getTotal();
+ let cash=Number(document.getElementById("cash").value);
+
+ if(total===0)return alert("กรุณาเลือกสินค้า");
+ if(cash<total)return alert("จำนวนเงินไม่เพียงพอ");
+
+ let receipt=`
+ MY COFFEE SHOP
+ -------------------------
+ ${cart.map(p=>p.name+" x"+p.qty+" = "+((p.price+p.size)*p.qty)+" บาท").join("\n")}
+ -------------------------
+ รวมเงิน ${total} บาท
+ รับเงิน ${cash} บาท
+ เงินทอน ${cash-total} บาท
+ ขอบคุณที่ใช้บริการ
+ `;
+ let w=window.open("","_blank");
+ if(!w)return alert("กรุณาอนุญาตเปิดหน้าต่างสำหรับพิมพ์ใบเสร็จ");
+ w.document.write(`<pre style="font-size:16px">${receipt}</pre>`);
+ w.document.close();
+ w.print();
+ clearCart();
+}
+
+function clock(){
+ document.getElementById("clock").innerText=
+ new Date().toLocaleString("th-TH");
+}
+renderMenu();
+clock();
+setInterval(clock,1000);
+</script>
+</body>
+</html>
